@@ -1,0 +1,14 @@
+# Ignorar arquivos pesados de dados (Microarray/RNA-seq)
+*.idat
+*.fastq
+*.bam
+*.csv
+
+# Ignorar pastas de dados e saídas do Quarto
+data/
+raw/
+_site/
+.quarto/
+*_files/
+*.html
+.DS_Store

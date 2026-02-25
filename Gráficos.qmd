@@ -1,0 +1,28 @@
+---
+title: "Gráficos"
+format: html
+---
+
+Essa página é dedica para uma visualização mais rápida dos gráficos obtidos durante as análises.
+
+![Figura 1: Agrupamento das amostras e detecção de outliers. A linha vermelha representa a altura de corte de 220.](graficos/hcClust.png){fig-align="center"}
+
+![Figura 2: Seleção do parâmetro de potência β. A linha vermelha representa o índice de ajuste mínimo de 0,7.](graficos/sft.png){fig-align="center"}
+
+![Figura 3: Corte dinâmico de árvore para identificação de módulos.](graficos/dendro.png){fig-align="center"}
+
+![Figura 4: Mapa de calor da correlação entre os módulos e a condição. \*\*\* Representam um valor de p \< 0,01](graficos/heatmap.png){fig-align="center"}
+
+![Figura 5: Distribuição dos valores absolutos de GS e MM para o módulo azul.](graficos/blue.png)
+
+![Figura 6: Distribuição dos valores absolutos de GS e MM para o módulo turquesa.](graficos/turquoise.png){fig-align="center"}
+
+![Figura 7: Distribuição dos valores absolutos de GS e MM para o módulo marrom.](graficos/brown.png)
+
+![Figura 8: Distribuição dos valores absolutos de GS e MM para o módulo preto.](graficos/black.png){fig-align="center"}
+
+![Figura 9: Distribuição dos valores absolutos de GS e MM para o módulo vermelho.](graficos/red.png){fig-align="center"}
+
+![Figura 10: Gene Ontology dos genes candidatos](graficos/enrichGO.png)
+
+![Figura 11: Enriquecimento das vias metabólicas dos genes candidatos.](graficos/enrichKEGG.png){fig-align="center"}

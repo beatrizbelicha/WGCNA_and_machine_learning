@@ -1,0 +1,739 @@
+---
+title: "Rede_beatriz"
+format: 
+ html:
+  toc: true
+  toc-location: left
+  toc-title: Sumário
+  number-sections: true
+  echo: true
+editor_options: 
+  chunk_output_type: console
+---
+
+![script author: Beatriz Belicha, contact: abeatrizbiomed\@gmail.com](images/Logo_Beatriz.png){width="296"}
+
+# Files extraction
+
+## Choose directory
+
+```{r}
+setwd("g:\\Meu Drive\\Bioinformatica\\RedeCoExp\\dadosCT\\htseq_counts\\htseq_counts")
+diretorio_origem <- "G:/Meu Drive/Bioinformatica/RedeCoExp/dadosCT/htseq_counts/htseq_counts"
+diretorio_destino <- "G:/Meu Drive/Bioinformatica/RedeCoExp/dadosCT/htseq_counts/Amostras_txt"
+```
+
+## List all files
+
+```{r}
+files <- list.files(path = diretorio_origem,
+
+                           pattern = "\\_htseq_counts.txt.gz$",
+                           full.names = T)
+
+message(paste("Found", length(files), "files"))
+```
+
+## Create table and transform to matrix
+
+```{r}
+if (!require("pbapply")) install.packages("pbapply")
+library(pbapply)
+
+data <- read.table(files[1], header = T)
+table_data <- pblapply(files, function(arquivo){
+    rcdata <- read.table(gzfile(arquivo), header = F, stringsAsFactors = F)
+    return(rcdata$V2)
+})
+matrix_data <- do.call(cbind, table_data)
+```
+
+## Setting column and row names
+
+```{r}
+names <- basename(files)
+colnames(matrix_data) <- names
+
+first_file <- read.table(gzfile(files[1]), header = F, stringsAsFactors = F)
+rownames(matrix_data) <- first_file$V1
+
+#Rename column
+
+colnames(matrix_data) <- gsub("_htseq_counts.txt.gz", "", colnames(matrix_data))
+```
+
+# Filter out tails rows
+
+HTSeq appends statistics to the tail rows, so we inspect them to decide on removal
+
+```{r}
+print("Inspect the tail rows of the matrix")
+tail(row.names(matrix_data))
+```
+
+Rows starting with "\_\_" represent technical alignment statistics and must be removed prior to analysis. Examples include:
+
+-   "\_\_no_feature": Reads that could not be assigned to any gene;
+-   "\_\_ambiguous": Reads mapping to multiple features overlappingly and HTSeq cannot resolve assignment;
+-   "\_\_not_aligned": Reads that were not aligned (often due to sequencing quality);
+
+The caret symbol (\^) is a regex anchor for "starts with". We used `grep` to find this pattern in the rowames and return the numeric indices. The variable "tec_rows" store these indices
+
+```{r}
+tec_rows <- grep("^__", rownames(matrix_data))
+matrix_data <- matrix_data[-tec_rows,]
+tail(rownames(matrix_data))
+```
+
+## Saving the matrix
+
+We store the matrix as a compressed binary R objects. This format is preferred over text files for intermediate steps as it preserves the exact data structure and offers superior read/write performance
+
+```{r}
+dest_file <- file.path(diretorio_origem, "matrix_counts.rds")
+saveRDS(matrix_data, file = dest_file)
+print(paste("File successfully saved to:", dest_file))
+```
+
+# Import the list of protein-coding genes
+
+```{r}
+genes <- readLines("C:/Users/bzica/OneDrive/Documents/Bioinfo/genes_protein_coding.txt")
+head(genes)
+length(genes)
+```
+
+# Filter matrix_data
+
+To filter exclusively for protein-coding genes, a reference list was prepared. Upon importing this list, the count matrix was filtered to retain only the genes present in the list.
+
+```{r}
+filter.matrix <- matrix_data[rownames(matrix_data) %in% genes, ]
+```
+
+# Metadata import
+
+```{r}
+if (!require("readxl")) install.packages("readxl")
+library(readxl)
+
+metadata <- read_excel("G:/Meu Drive/Bioinformatica/RedeCoExp/dadosCT/clin.xlsx")
+```
+
+# Normalization
+
+```{r}
+#| output: false
+
+library(DESeq2)
+library(tidyverse)
+library(WGCNA)
+library(fastcluster)
+library(flashClust)
+library(dynamicTreeCut)
+```
+
+## Creating the dds
+
+The dds object encapsulates the entire experiment, storing the raw count matrix, metadata, and the experimental desing. DESeq2 dosen't operate directly on the raw matrix; it requires this specific structure to peform normalization and statistical modeling based on the desing formula.
+
+**Note:** For co-expression network analysis, the desing formula has minimal impact (using \~1 is acceptable). However, for differential expression analysis, correctly specifying the groups (e.g., \~condition) is crucial.
+
+### Aligning metadaya with counting matrix
+
+For the network construction, sample identifiers in the metadata must match the expression matrix row names. Since sample IDs are located in the second column of the metadata, we assing them as row names. Furthermore, as the sample order differs between the two datasets, we reorder the matrix to ensure perfect alignment with metadata.
+
+```{r}
+rownames(metadata) <- as.character(unlist(metadata[,2]))
+
+amostras_comuns <- intersect(rownames(metadata), colnames(filter.matrix))
+
+metadata_alinhado <- metadata[amostras_comuns, ]
+
+counts <- t(filter.matrix[, amostras_comuns])
+
+rownames(metadata_alinhado) <- as.character(unlist(metadata_alinhado[,2]))
+
+if(all(rownames(counts) == rownames(metadata_alinhado))) {
+  print("Sucesso! Matriz e Metadata estão perfeitamente alinhados.")
+} else {
+  print("Ainda há algo errado na ordem.")
+}
+
+metadata <- metadata_alinhado
+
+counts <- t(counts)
+```
+
+```{r}
+dds <- DESeqDataSetFromMatrix(
+    countData = counts,
+    colData = metadata,
+    design = ~Group
+)
+```
+
+Filtering low-count genes to avoid interference with correlation analysis. We keep genes with at least 10 reads in at least 2 samples
+
+```{r}
+
+keep.genes <- rowSums(counts(dds)> 10) >= ncol(counts(dds))*0.9
+
+filter_genes <- rowSums(counts(dds)>=10)>=2 # 0 ao invés de 10
+dds <- dds[keep.genes,]
+```
+
+DESeq2 uses **Variance Stabilizing Transformation (vst)** to stabilize variance, acting similarly to a log transformation but modeled specifically for RNA-Seq mean-variance trends. This is crucial for co-expression network, as correlation metrics assume comparable variances independent of the mean. vst approximates normality, preserves samples relationships, and handles low counts better than standard log transformation. Finally, we extract the matrix for downstream analysis.
+
+```{r}
+vsd <- vst(dds, blind = F) #blind F preserves the desing effect
+mat_vst <- assay(vsd)
+```
+
+WGCNA requires samples to be rows and genes to be columns. Therefore, we first transpose the matrix. Subsequently, we filter ot genes with zero variance (if any) to prevent calculation errors.
+
+```{r}
+geneVar <- apply(mat_vst, 1, var)
+mat_vst <- mat_vst[geneVar > 0, ]
+mat_vst<- t(mat_vst)
+```
+
+# Identifying outliers
+
+## goodSamplesgenes function
+
+The WGCNA package provides the `goodSamplesGenes` function to identify outlier samples and genes with excessive missing data or zero variance. This step is crucial for robust network construction.
+
+**Method:** We apply the function and inspect the allOK flag. If returns FALSE, it indicates that certain genes or samples failed the quality filters and must be removed. We then identify the specific outliers and subset the data to retain only high-quality entries.
+
+```{r}
+gsg <- goodSamplesGenes(mat_vst)
+summary(gsg)
+
+gsg$allOK
+table(gsg$goodGenes)
+table(gsg$goodSamples)
+
+# mat_vst <- mat_vst[gsg$goodGenes == T] To remove outliers 
+```
+
+## hclust function
+
+Another approach is using `hclust` function. However, due to its computational complexity, this method is recommended only for datasets with small sample sizes
+
+```{r}
+hctree <- hclust(dist(mat_vst), method = "average")
+plot(hctree)
+abline(h = 220, col = "red")
+```
+
+Visual inspection of the sample dendrogram revealed a distinct cluster of samples with high Euclidean distance ($height > 250$) from the main group. To prevent these outliers from biasing the network construction, a height cut of 220 was applied. Samples above this threshold were removed from both the expression matrix and the clinical trait data.
+
+-   The `cut_height` function define the Cut Height;
+-   The `cutreeStatic` function cuts the tree at the specified height:
+    -   Cluster 1: The main group of samples (to keep).
+    -   Cluster 0: The unassigned samples/outliers (to remove).
+-   `keepSamples` create a boolean vector to retain only samples in Cluster 1
+-   
+
+```{r}
+cut_height <- 220
+
+clust <- cutreeStatic(hctree, cutHeight = cut_height, minSize = 10)
+print(table(clust))
+
+keepSamples <- (clust == 1)
+mat_vst <- mat_vst[keepSamples, ]
+
+samples_kept <- rownames(mat_vst)
+metadata <- metadata[samples_kept, ]
+rownames(metadata) <- as.character(unlist(metadata[,2]))
+```
+
+## Using PCA
+
+```{r}
+pca <- prcomp(mat_vst)
+pca_dat <- as.data.frame(pca$x)
+pca.var <- pca$sdev^2
+pca.var.perc <- round(pca.var/sum(pca.var)*100, digits = 2)
+
+ggplot(pca_dat, aes(x= PC1, y= PC2))+
+   geom_point()+
+    labs(x=paste0("PC1: ", pca.var.perc[1], " %"),
+         y= paste0("PC2: ", pca.var.perc[2], " %"))+
+        theme_minimal()
+```
+
+# Network construction
+
+## Choosing the Soft-Thresholding Power
+
+Determines how strongly weak correlations are penalized. Therefore, it's crucial to select a beta value that results in a network approximating a scale-free topology. This topology is assessed by the model fitting index of the log(k) vs. log(p(k)) plot.
+
+**Method:** We define a vector of candidate power values and apply the analysis function to identify the optimal threshold.
+
+In large datasets with significant noise, the index may fail to reach high values (saturation). Using an excessively hihg power can erode network connectivity. In such cases, it's recommended to lower the alignment threshold (e.g., from 0.8 to 0.7) and select a power between 6 and 18. For high-dimensional data, filtering genes prior to this step is essential to reduce noise and stabilize parameter selection.
+
+```{r}
+
+dataexp <- mat_vst
+
+powers <- c(1:8, 9:20)
+
+sft <- pickSoftThreshold(dataexp,
+                         powerVector = powers,
+                         networkType = "signed",
+                         verbose = 5
+)
+
+sft.data <- sft$fitIndices
+
+sizeGrWindow(9, 5)
+par(mfrow = c(1,2));
+cex1 = 0.9;
+plot(sft$fitIndices[,1], -sign(sft$fitIndices[,3])*sft$fitIndices[,2],
+     xlab="Soft Threshold (power)", 
+     ylab= "Scale Free Topology Model Fit", 
+     type= "n",
+     main= paste("Scale Independence"))
+
+text(sft$fitIndices[,1], -sign(sft$fitIndices[,3])*sft$fitIndices[,2],
+     labels= powers, cex= cex1, col= "red")
+
+abline(h= 0.75, col= "red")
+
+plot(sft$fitIndices[,1], sft$fitIndices[,5],
+     xlab= "Soft Threshold (power)",
+     ylab= "Mean Connectivity", 
+     type= "n",
+     main= paste("Mean Connectivity"))
+
+text(sft$fitIndices[,1], sft$fitIndices[,5],
+     labels= powers, cex= cex1, col= "red")
+
+softPower <- 11
+```
+
+## Create adjacency matrix
+
+We calculate the adjacency matrix by computing correlations between all gene pairs and applying the sft selected in the previous step. This is a prerequisite for constructing the TOM. The TOM measures the topological similarity between genes by quantifying their shared neighbors (connectivity patterns) rather than simple correlation. This similarity metric is the basis for hierarchical clustering and the subsequent identification of gene modules.
+
+```{r}
+temp.cor <- cor # assigning the correlation function to a variable
+cor <- WGCNA::cor ## assigning the correlation function of WGCNA package
+```
+
+We used the `blockwiseModules` function to perform one-step network construction and module detection. This function automates several critical steps:
+
+-   Correlation calculation;
+-   Soft-thresholding (using the selected power $\beta$);
+-   Adjacency matrix construction;
+-   Topological Overlap Matrix (TOM) calculation (blockwise for efficiency);
+-   Hierarchical clustering and Dynamic Tree Cut for module identification;
+-   Module merging based on eigengene similarity;
+-   Calculation of Module Eigengenes (ME), which represent the first principal component (summary profile) of each module;
+
+**Parameters:**
+
+-   maxBlockSize: Adjusted to 10,000 genes based on available RAM (8GB);
+-   minModuleSize: Minimum number of genes allowed per module;
+-   deepSplit: Sensitivity level for cluster splitting (module detection);
+-   TOMType: Set to "signed" to distinguish between positive and negative correlations;
+-   power: The soft-thresholding power ($\beta$) selected in the previous step;
+-   mergeCutHeight: Set to 0.25 (corresponding to a correlation threshold of 0.75 for merging);
+-   numericLabels: Output label format. FALSE returns color names (standard); TRUE returns numeric IDs;
+-   randomSeed: Random seed to ensure reproducibility;
+-   verbose: Verbosity level (controls the amount of detail printed to the console);
+-   saveTOMs: Whether to save the Topological Overlap Matrix to disk (computationally intensive/large file size);
+
+```{r}
+bwnet <- blockwiseModules(dataexp,
+                          maxBlockSize = 1000,
+                          minModuleSize = 30,
+                          deepSplit = 2,
+                          TOMType = "signed",
+                          power = softPower,
+                          mergeCutHeight = 0.1,
+                          numericLabels = FALSE,
+                          randomSeed = 1234,
+                          verbose = 3,
+                          saveTOMs = F,)
+
+cor <- temp.cor  
+
+table(bwnet$colors) #How many genes are in each module
+MEs <- bwnet$MEs
+```
+
+The output includes:
+
+-   **colors:** vector of genes colors (final module assignments);
+-   **MEs:** module eigengenes;
+-   **dendrograms:** dendrograms used for clustering;
+-   **unmergedMEs:** module eigengenes before merging;
+-   **goodSamples:** retained samples;
+-   **goodGenes:** retained genes;
+
+# Handling the results
+
+## Visualizing the dendrogram
+
+```{r}
+plotDendroAndColors(
+    bwnet$dendrograms[[1]],
+    cbind(bwnet$unmergedColors, bwnet$colors)[bwnet$blockGenes[[1]], ],
+    c("unmerged", "merged"),
+    dendroLabels = FALSE,
+    addGuide = TRUE,
+    hang = 0.03,
+    guideHang = 0.05
+)
+```
+
+## Correlating modules with clinical traits
+
+The clinical traits of interest must be binarized (e.g., coding Cancer as 1 and Control as 0). For categorical variables with multiple levels, such as molecular subtypes, the recommended approach is to create binary indicator columns (dummy variables) for each category. In this format, 1 represents the presence and 0 indicates its absence.
+
+### Creating new column binarized
+
+```{r}
+
+# With dplyr 
+
+metadat <- metadata |> 
+  mutate(condition = ifelse(grepl('BCa', Group), 1, 0)) 
+
+# Without dplyr
+
+metadata$condition <- ifelse(grepl('BCa', metadata$Group), 1, 0)
+
+rownames(metadata) <- as.character(unlist(metadata[,2]))
+
+```
+
+### Create Dummy variables
+
+```{r}
+#| eval: false
+
+bin_cols <- binarizeCategoricalColumns(metadata$Metastasis,
+                           includePairwise = FALSE,
+                           includeLevelVsAll = TRUE,
+                           minCount = 1)
+
+table(bin_cols)
+
+#With dplyr
+
+bin_cols <- bin_cols |> 
+    rename(
+        Metastasis_No = 'data.N.vs.all',
+        Metastasis_Yes = 'data.Y.vs.all'
+    )
+
+#Without dplyr
+
+colnames(bin_cols) <- c("metastasisN", "metastasisY")
+
+#Assing to the original dataframe
+
+metadat <- cbind(metadata, bin_cols)
+
+```
+
+### Subsetting the binarized column
+
+```{r}
+traits <- metadata$condition
+traits <- as.data.frame(traits)
+rownames(traits) <- rownames(metadata)
+colnames(traits) = "condition"
+```
+
+### Define numbers of genes and samples
+
+```{r}
+nSamples <- nrow(dataexp)
+nGenes <- ncol(dataexp)
+```
+
+### Calculate the correlation between MEs and traits
+
+```{r}
+ME_cor_traits <- cor(MEs, traits, use = 'p', method= "spearman")
+corpvalue <- corPvalueStudent(ME_cor_traits, nSamples )
+
+# Two column
+traits$condition <- as.factor(traits$condition)
+traits.bin <- model.matrix(~0+ condition, data= traits)
+colnames(traits.bin) <- c("Normal", "Tumor")
+
+# Visualize module-trait association as a heatmap
+heatmap.data <- merge(MEs, traits.bin, by= 'row.names')
+head(heatmap.data)
+
+heatmap.data <- heatmap.data |> 
+    column_to_rownames(var='Row.names')
+```
+
+The `merge` function combines the MEs and the traits data into a single dataframe. We can now use this to visualize the data as a heatmap. The samples ID were moved from the firts column to the row names. This step ensures the data frame contains only numeric values.
+
+**Note:** While the standard WGCNA package provides the `labeledHeatmap` function, we utilized the `corlevelplot` function from the CorLevelPlot package (Blighe, K.). This allows for ggplot2-based visualization of the correlation matrix between Module Eigengenes and clinical traits, offering superior aesthetics and customizability.
+
+```{r}
+library(CorLevelPlot)
+
+CorLevelPlot(heatmap.data,
+             x= names(heatmap.data)[10:11],
+             y=names(heatmap.data)[1:9],
+            col = c("blue1", "white", "red1"))
+```
+
+The asterisks indicate the statistical significance of the correlation between the modules and the clinical trait; three asterisks denote a highly significant association (p \< 0.001). We selected these significant modules for detailed analysis: pink, brown, yellow, blue, and turquoise. Notably, the blue module appears as the most down-regulated, while the turquoise module is the most up-regulated in cancer.
+
+Next, we identify which genes are part of the modules of interest. To do this, we create a data frame to map genes to their modules.
+
+```{r}
+#| include: false
+
+mapping.modules <- data.frame(
+  GeneID = names(bwnet$colors),  # Extract gene names from the named vector
+  Module = bwnet$colors,         # Extract module colors
+  stringsAsFactors = FALSE)
+
+genes_of_interest <- mapping.modules |> 
+  dplyr::filter(Module %in% c("red", "brown", "blue", "turquoise")) |> 
+  pull(GeneID) 
+
+length(genes_of_interest)
+```
+
+# Finding Genes Associated with Cancer (Gene Significance)
+
+To identify individual genes directly associated with the clinical condition (cancer), we calculated the Spearman correlation between the normalized gene expression profile and the clinical traits. The statistical significance of these correlations was assessed using Student's asymptotic p-values.
+
+```{r}
+traits[,1] <- as.numeric(as.factor(traits[,1]))
+gene.singf <- cor(dataexp, traits, use='p', method = "spearman")
+gene.singf.pvalue <- corPvalueStudent(gene.singf, nSamples)
+```
+
+To assess the connectivity of genes with their respective modules, we calculated the **Module Membership (MM)** using the `signedKME` function, this function use the signed Eigengene-based connectivity (kME) method. We then integrated this data with the GS values to perform an intramodular analysis.
+
+```{r}
+module.interest <- c("blue", "turquoise", "brown", "black", "red")
+gene.MM <- signedKME(dataexp, MEs, outputColumnName = "MM.")
+info.genes <- data.frame(
+    GeneID = colnames(dataexp),
+    Module = bwnet$colors,
+    GS = gene.singf[,1],
+    p_GS = gene.singf.pvalue[,1]
+)
+info.genes <- cbind(info.genes, gene.MM)
+candidate.genes <- info.genes |> 
+    dplyr::filter(Module %in% module.interest) |> 
+    arrange(desc(abs(GS)))
+head(candidate.genes)
+```
+
+```{r}
+for (color.module in module.interest) {
+    column.MM <- paste0("MM.", color.module)
+    data.plot <- info.genes |> 
+        dplyr::filter(Module == color.module)
+    p <- ggplot(data.plot, aes(x = abs(get(column.MM)), y= abs(GS)))+
+        geom_point(color= color.module, alpha = 0.6)+
+        geom_smooth(method = "lm", color = "black", se = FALSE)+
+        labs(
+            title = paste("Módulo:", color.module),
+            subtitle = paste("Correlation GS vs MM nesse módulo"),
+            x = paste("Module Membership (", color.module, ")", sep=""),
+            y = "Gene Significance (GS) para câncer")+
+                theme_minimal()
+            print(p)
+}
+```
+
+```{r}
+#| include: false
+
+hub.genes <- candidate.genes |> 
+    rowwise() |> 
+    mutate(
+        MM.module = get(paste0("MM.", Module))
+    ) |> 
+    ungroup() |> 
+    dplyr::filter(
+            abs(GS) > 0.4 &
+            abs(MM.module) > 0.8
+        ) |> 
+    arrange(desc(abs(GS)))
+table(hub.genes$Module)
+head(hub.genes)
+
+write.csv(hub.genes, file = "Genes_hub.csv", row.names = FALSE)
+```
+
+```{r}
+
+for (color.module in module.interest) {
+    column.MM <- paste0("MM.", color.module)
+    data.plot <- hub.genes |> 
+        dplyr::filter(Module == color.module)
+    p <- ggplot(data.plot, aes(x = abs(get(column.MM)), y= abs(GS)))+
+        geom_point(color= color.module, alpha = 0.6)+
+        geom_smooth(method = "lm", color = "black", se = FALSE)+
+        labs(
+            title = paste("Módulo:", color.module),
+            subtitle = paste("Correlation GS vs MM nesse módulo"),
+            x = paste("Module Membership (", color.module, ")", sep=""),
+            y = "Gene Significance (GS) para câncer")+
+                theme_minimal()
+            print(p)}
+```
+
+# Functional enrichment analysis
+
+```{r}
+#| output: false
+
+library(org.Hs.eg.db)
+library(DOSE)
+library(pathview)
+library(clusterProfiler)
+library(AnnotationHub)
+library(AnnotationDbi)
+library(ensembldb)
+```
+
+## Create new dataframe with Ensembl ID
+
+To perform GO over-representation analysis using `clusterProfiler`, we need to convert gene symbols into Ensembl and Entrez IDs. We will use the `annotables` package for this mapping and merge the resulting IDs with the WGCNA output
+
+```{r}
+reference <- AnnotationDbi::select(org.Hs.eg.db, 
+                                       keys = keys(org.Hs.eg.db, keytype = "ENSEMBL"), 
+                                       columns = c("SYMBOL", "ENTREZID", "GENENAME"), 
+                                       keytype = "ENSEMBL") #reference genome
+
+# Add ENSEMBL column
+
+hub.genes$Ensembl <- mapIds(org.Hs.eg.db,
+                            keys = hub.genes$GeneID, #Symbol column
+                            column = "ENSEMBL", #Target
+                            keytype = "SYMBOL", #Source
+                            multiVals = "first") #Choose the first option if there are duplicates
+
+# Add ENTREZID column
+
+hub.genes$Entrez <- mapIds(org.Hs.eg.db,
+                          keys = hub.genes$GeneID,
+                          column = "ENTREZID",
+                          keytype = "SYMBOL",
+                          multiVals = "first")
+
+sum(is.na(hub.genes$Ensembl)) #check how many genes have NA
+sum(is.na(hub.genes$Entrez)) #check how many genes have NA
+
+genes.NA <- hub.genes |> 
+  dplyr::filter(is.na(Entrez))
+
+print(genes.NA)
+
+hub.genes <- hub.genes |> 
+  mutate(Ensembl = case_when( #If the Ensembl column was successfully mapped (not NA), keep it
+    !is.na(Ensembl) ~ Ensembl,
+    str_starts(GeneID, "ENSG") ~ GeneID, #If it is NA, check if the original "GeneId" starts with "ENSG", if yes copy to Ensembl column
+    TRUE ~ NA_character_ #If neither applies, leave it as NA (unmapped gene)
+  ))
+
+sum(is.na(hub.genes$Ensembl))
+
+ensembl.map <-  mapIds(org.Hs.eg.db, #Create a new mapping vector
+                          keys = hub.genes$Ensembl,
+                          column = "ENTREZID",
+                          keytype = "ENSEMBL",
+                          multiVals = "first")
+
+sum(is.na(ensembl.map)) #Continue 3
+
+# Remove genes NA
+
+hub.genes <- hub.genes |> 
+  dplyr::filter(!is.na(Entrez))
+
+sum(is.na(hub.genes$Entrez))
+
+```
+
+We used ORA (Over Representation Analysis) method with the `enrichGO` function. ORA compares the gene list against the rest of the genome to see any pathway appears more often than chance would explain.
+
+-   **ont = "BP":** includes only biological process. Ideal to start understanding the disease;
+-   **pAdjustMethod = "BH":** uses the Benjamini-Hochberg method to correcting for multiple testing, avoiding the generation of false positives;
+-   **keyType = "Entrezid":** `clusterProfile` was designed to work with Entrez. Specifies Entrez IDs as the input format, as package databases are optimized for this identifier;
+-   **readable = TRUE:** the result will show gene names instead of numbers, making it easier to read.
+
+```{r}
+genes.input <- hub.genes$Entrez #Define input (only final selected genes)
+
+ego <- enrichGO(gene = genes.input,
+                OrgDb = org.Hs.eg.db,
+                keyType = "ENTREZID",
+                ont = "ALL" ,
+                pAdjustMethod = "BH",
+                pvalueCutoff = 0.05,
+                qvalueCutoff = 0.05,
+                readable = TRUE)
+
+head(ego)
+
+dotplot(ego, showCategory = 15, title = "Enriquecimento Gene Ontology")
+
+```
+
+We used `enrichKEGG` function to pathway enrichment
+
+```{r}
+ekegg <- enrichKEGG(gene = genes.input,
+                    organism = "hsa",
+                    pAdjustMethod = "BH",
+                    pvalueCutoff = 0.05,
+                    qvalueCutoff = 0.05)
+
+ekegg.graphic <- setReadable(ekegg, 
+                            OrgDb = org.Hs.eg.db,
+                            keyType = "ENTREZID")
+
+head(ekegg.graphic)
+
+dotplot(ekegg.graphic,
+        showCategory = 15,
+        title = "Enriquecimento KEGG")
+
+browseKEGG(ekegg, pathID = ekegg[1, "ID"])
+```
+
+# Citation
+
+```{r}
+pkgs <- names(sessionInfo()$otherPkgs)
+
+sink("citacoes_R_e_pacotes.txt")
+
+cat("R SOFTWARE\n")
+cat("Version:", R.version.string, "\n\n")
+print(citation())
+
+cat("\n=================================================\n\n")
+cat("R PACKAGES\n\n")
+
+for (p in pkgs) {
+  cat("Package:", p, "\n")
+  cat("Version:", as.character(packageVersion(p)), "\n\n")
+  print(citation(p))
+  cat("\n-------------------------------------------------\n\n")
+}
+
+sink()
+```

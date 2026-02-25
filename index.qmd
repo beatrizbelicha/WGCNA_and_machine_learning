@@ -1,0 +1,24 @@
+---
+title: "Dissertação"
+toc: false
+---
+
+# 🧬 Explorando a Paisagem Molecular do Câncer
+
+Este site foi desenvolvido para apresentar, de forma interativa e visual, os resultados da minha dissertação de mestrado. O foco do trabalho é a identificação de biomarcadores robustos através da integração de biologia de sistemas e inteligência artificial.
+
+O trabalho iniciou-se com a construção de uma rede de coexpressão gênica utilizando o pacote `WGCNA` em 374 amostras de bancos de dados públicos. Essa metodologia permitiu agrupar genes em módulos baseados em seus padrões de expressão, facilitando a identificação de redes associadas ao fenótipo de câncer. Cada módulo foi resumido pelo seu *Module Eigengene* (ME) — o primeiro componente principal do grupo — utilizado para correlacionar os conjuntos gênicos diretamente com a condição clínica.
+
+Para refinar a identificação dos genes *hub* (os elementos centrais e mais conectados de cada módulo), utilizei quatro modelos de aprendizado de máquina: **LASSO**, **Random Forest**, **XGBoost** e **SVM-RFE**. O cruzamento desses algoritmos permitiu selecionar os alvos mais robustos e consistentes entre diferentes lógicas matemáticas.
+
+Por fim, os modelos foram aplicados em amostras internas do laboratório para validação. O objetivo foi comparar se os genes identificados como hubs nas bases de dados públicas mantêm sua importância biológica e poder preditivo em nossos dados locais, garantindo a confiabilidade dos biomarcadores propostos.
+
+## Financiamento
+
+![Coordenação de Aperfeiçoamento de Pessoal de Nível Superior (CAPES)](images/CAPES.png){fig-align="left" width="150"}
+
+![Conselho Nacional de Desenvolvimento Científico e Tecnológico (CNPq)](images/CNPQ.png){fig-align="left" width="150"}
+
+## Projeto desenvolvido em
+
+![Hospital Universitário João de Barros Barreto (HUJBB)](images/HUJBB.jpg){fig-align="left" width="150"}

@@ -1,0 +1,385 @@
+---
+title: "Pacotes"
+toc: false
+format: html
+---
+# R 
+
+R Core Team (2025). _R: A Language and Environment for Statistical
+  Computing_. R Foundation for Statistical Computing, Vienna, Austria.
+  <https://www.R-project.org/>.
+
+# ensembldb
+
+**Version: 2.32.0**
+
+Rainer J, Gatto L, Weichenberger CX (2019) ensembldb: an R package to
+  create and use Ensembl-based annotation resources. Bioinformatics.
+  doi:10.1093/bioinformatics/btz031
+
+# AnnotationFilter 
+
+**Version: 1.32.0** 
+
+  Morgan M, Rainer J (2025). _AnnotationFilter: Facilities for
+  Filtering Bioconductor Annotation Resources_.
+  doi:10.18129/B9.bioc.AnnotationFilter
+  <https://doi.org/10.18129/B9.bioc.AnnotationFilter>, R package
+  version 1.32.0, <https://bioconductor.org/packages/AnnotationFilter>.
+
+# GenomicFeatures 
+
+**Version: 1.60.0**
+
+  Lawrence M, Huber W, Pag\`es H, Aboyoun P, Carlson M, et al. (2013)
+  Software for Computing and Annotating Genomic Ranges. PLoS Comput
+  Biol 9(8): e1003118. doi:10.1371/journal.pcbi.1003118
+
+
+# AnnotationHub 
+
+**Version: 3.16.1**
+
+  Morgan M, Shepherd L (2025). _AnnotationHub: Client to access
+  AnnotationHub resources_. doi:10.18129/B9.bioc.AnnotationHub
+  <https://doi.org/10.18129/B9.bioc.AnnotationHub>, R package version
+  3.16.1, <https://bioconductor.org/packages/AnnotationHub>.
+
+# BiocFileCache 
+
+**Version: 2.16.2**
+
+  Shepherd L, Morgan M (2025). _BiocFileCache: Manage Files Across
+  Sessions_. doi:10.18129/B9.bioc.BiocFileCache
+  <https://doi.org/10.18129/B9.bioc.BiocFileCache>, R package version
+  2.16.2, <https://bioconductor.org/packages/BiocFileCache>.
+
+# dbplyr 
+
+**Version: 2.5.2** 
+
+  Wickham H, Girlich M, Ruiz E (2026). _dbplyr: A 'dplyr' Back End for
+  Databases_. doi:10.32614/CRAN.package.dbplyr
+  <https://doi.org/10.32614/CRAN.package.dbplyr>, R package version
+  2.5.2, <https://CRAN.R-project.org/package=dbplyr>.
+
+# clusterProfiler 
+
+**Version: 4.16.0** 
+
+S. Xu (2024) for using clusterProfiler. In addition, please
+cite G. Yu (2010) when using GOSemSim, G. Yu (2015) when using DOSE and
+G. Yu (2015) when using ChIPseeker.
+
+  G Yu. Thirteen years of clusterProfiler. The Innovation. 2024,
+  5(6):100722
+
+  S Xu, E Hu, Y Cai, Z Xie, X Luo, L Zhan, W Tang, Q Wang, B Liu, R
+  Wang, W Xie, T Wu, L Xie, G Yu. Using clusterProfiler to characterize
+  multiomics data. Nature Protocols. 2024, 19(11):3292-3320
+
+  T Wu, E Hu, S Xu, M Chen, P Guo, Z Dai, T Feng, L Zhou, W Tang, L
+  Zhan, X Fu, S Liu, X Bo, and G Yu. clusterProfiler 4.0: A universal
+  enrichment tool for interpreting omics data. The Innovation. 2021,
+  2(3):100141
+
+  Guangchuang Yu, Li-Gen Wang, Yanyan Han and Qing-Yu He.
+  clusterProfiler: an R package for comparing biological themes among
+  gene clusters. OMICS: A Journal of Integrative Biology 2012,
+  16(5):284-287
+
+# pathview 
+
+**Version: 1.48.0**
+
+  Luo, W. and Brouwer C., Pathview: an R/Bioconductor package for
+  pathway-based data integration and visualization. Bioinformatics,
+  2013, 29(14): 1830-1831, doi: 10.1093/bioinformatics/btt285
+
+# DOSE 
+
+**Version: 4.2.0**
+
+Please cite G. Yu (2015) for using DOSE. In addition, please cite G. Yu
+(2012) when using compareCluster in clusterProfiler package, G. Yu
+(2015) when applying enrichment analysis to NGS data by using
+ChIPseeker and G. Yu (2010) when using GOSemSim for GO semantic
+similarity analysis
+
+  Guangchuang Yu, Li-Gen Wang, Guang-Rong Yan, Qing-Yu He. DOSE: an
+  R/Bioconductor package for Disease Ontology Semantic and Enrichment
+  analysis. Bioinformatics 2015 31(4):608-609
+
+# org.Hs.eg.db 
+
+**Version: 3.21.0**
+
+  Carlson M (2025). _org.Hs.eg.db: Genome wide annotation for Human_. R
+  package version 3.21.0.
+
+# AnnotationDbi 
+
+**Version: 1.70.0**
+
+  Pagès H, Carlson M, Falcon S, Li N (2025). _AnnotationDbi:
+  Manipulation of SQLite-based annotations in Bioconductor_.
+  doi:10.18129/B9.bioc.AnnotationDbi
+  <https://doi.org/10.18129/B9.bioc.AnnotationDbi>, R package version
+  1.70.0, <https://bioconductor.org/packages/AnnotationDbi>.
+
+# CorLevelPlot 
+
+**Version: 0.99.0**
+
+  Blighe K (2026). _CorLevelPlot: Visualise correlation results and
+  test significancies of these_. R package version 0.99.0, commit
+  6bca8ab2e8acd4788dd6a294f57f63841821206b,
+  <https://github.com/kevinblighe/CorLevelPlot>.
+
+# flashClust 
+
+**Version: 1.1.2** 
+
+  Peter Langfelder, Steve Horvath (2012). Fast R Functions for Robust
+  Correlations and Hierarchical Clustering. Journal of Statistical
+  Software, 46(11), 1-17. URL http://www.jstatsoft.org/v46/i11/.
+
+# WGCNA 
+
+**Version: 1.74**
+
+  Langfelder P, Horvath S (2008). "WGCNA: an R package for weighted
+  correlation network analysis." _BMC Bioinformatics_, 559.
+  <https://link.springer.com/article/10.1186/1471-2105-9-559>.
+
+  Langfelder P, Horvath S (2012). "Fast R Functions for Robust
+  Correlations and Hierarchical Clustering." _Journal of Statistical
+  Software_, *46*(11), 1-17. <https://www.jstatsoft.org/v46/i11/>.
+
+# fastcluster 
+
+**Version: 1.3.0**
+
+  Müllner D (2013). "fastcluster: Fast Hierarchical, Agglomerative
+  Clustering Routines for R and Python." _Journal of Statistical
+  Software_, *53*(9), 1-18. doi:10.18637/jss.v053.i09
+  <https://doi.org/10.18637/jss.v053.i09>.
+
+# dynamicTreeCut 
+
+**Version: 1.63.1** 
+
+  Langfelder P, Zhang B, Horvath wcfS (2016). _dynamicTreeCut: Methods
+  for Detection of Clusters in Hierarchical Clustering Dendrograms_.
+  doi:10.32614/CRAN.package.dynamicTreeCut
+  <https://doi.org/10.32614/CRAN.package.dynamicTreeCut>, R package
+  version 1.63-1, <https://CRAN.R-project.org/package=dynamicTreeCut>.
+
+# lubridate 
+
+**Version: 1.9.5**
+
+  Garrett Grolemund, Hadley Wickham (2011). Dates and Times Made Easy
+  with lubridate. Journal of Statistical Software, 40(3), 1-25. URL
+  https://www.jstatsoft.org/v40/i03/.
+
+# forcats 
+
+**Version: 1.0.1**
+
+  Wickham H (2025). _forcats: Tools for Working with Categorical
+  Variables (Factors)_. doi:10.32614/CRAN.package.forcats
+  <https://doi.org/10.32614/CRAN.package.forcats>, R package version
+  1.0.1, <https://CRAN.R-project.org/package=forcats>.
+
+# stringr 
+
+**Version: 1.6.0**
+
+  Wickham H (2025). _stringr: Simple, Consistent Wrappers for Common
+  String Operations_. doi:10.32614/CRAN.package.stringr
+  <https://doi.org/10.32614/CRAN.package.stringr>, R package version
+  1.6.0, <https://CRAN.R-project.org/package=stringr>.
+
+# dplyr 
+
+**Version: 1.2.0** 
+
+  Wickham H, François R, Henry L, Müller K, Vaughan D (2026). _dplyr: A
+  Grammar of Data Manipulation_. doi:10.32614/CRAN.package.dplyr
+  <https://doi.org/10.32614/CRAN.package.dplyr>, R package version
+  1.2.0, <https://CRAN.R-project.org/package=dplyr>.
+
+# purrr 
+
+**Version: 1.2.1**
+
+  Wickham H, Henry L (2026). _purrr: Functional Programming Tools_.
+  doi:10.32614/CRAN.package.purrr
+  <https://doi.org/10.32614/CRAN.package.purrr>, R package version
+  1.2.1, <https://CRAN.R-project.org/package=purrr>.
+
+# readr 
+
+**Version: 2.1.6**
+
+  Wickham H, Hester J, Bryan J (2025). _readr: Read Rectangular Text
+  Data_. doi:10.32614/CRAN.package.readr
+  <https://doi.org/10.32614/CRAN.package.readr>, R package version
+  2.1.6, <https://CRAN.R-project.org/package=readr>.
+
+# tidyr 
+
+**Version: 1.3.2**
+
+  Wickham H, Vaughan D, Girlich M (2025). _tidyr: Tidy Messy Data_.
+  doi:10.32614/CRAN.package.tidyr
+  <https://doi.org/10.32614/CRAN.package.tidyr>, R package version
+  1.3.2, <https://CRAN.R-project.org/package=tidyr>.
+
+# tibble 
+
+**Version: 3.3.1** 
+
+  Müller K, Wickham H (2026). _tibble: Simple Data Frames_.
+  doi:10.32614/CRAN.package.tibble
+  <https://doi.org/10.32614/CRAN.package.tibble>, R package version
+  3.3.1, <https://CRAN.R-project.org/package=tibble>.
+
+# ggplot2 
+
+**Version: 4.0.2** 
+
+  H. Wickham. ggplot2: Elegant Graphics for Data Analysis.
+  Springer-Verlag New York, 2016.
+
+# tidyverse 
+
+**Version: 2.0.0**
+
+  Wickham H, Averick M, Bryan J, Chang W, McGowan LD, François R,
+  Grolemund G, Hayes A, Henry L, Hester J, Kuhn M, Pedersen TL, Miller
+  E, Bache SM, Müller K, Ooms J, Robinson D, Seidel DP, Spinu V,
+  Takahashi K, Vaughan D, Wilke C, Woo K, Yutani H (2019). "Welcome to
+  the tidyverse." _Journal of Open Source Software_, *4*(43), 1686.
+  doi:10.21105/joss.01686 <https://doi.org/10.21105/joss.01686>.
+
+# DESeq2 
+
+**Version: 1.48.1**
+
+  Love, M.I., Huber, W., Anders, S. Moderated estimation of fold change
+  and dispersion for RNA-seq data with DESeq2 Genome Biology 15(12):550
+  (2014)
+
+# SummarizedExperiment 
+
+**Version: 1.38.1** 
+
+  Morgan M, Obenchain V, Hester J, Pagès H (2025).
+  _SummarizedExperiment: A container (S4 class) for matrix-like
+  assays_. doi:10.18129/B9.bioc.SummarizedExperiment
+  <https://doi.org/10.18129/B9.bioc.SummarizedExperiment>, R package
+  version 1.38.1,
+  <https://bioconductor.org/packages/SummarizedExperiment>.
+
+# Biobase 
+
+**Version: 2.68.0**
+
+  Orchestrating high-throughput genomic analysis with Bioconductor. W.
+  Huber, V.J. Carey, R. Gentleman, ..., M. Morgan Nature Methods,
+  2015:12, 115.
+
+# MatrixGenerics 
+
+**Version: 1.20.0**
+
+  Ahlmann-Eltze C, Hickey P, Pagès H (2025). _MatrixGenerics: S4
+  Generic Summary Statistic Functions that Operate on Matrix-Like
+  Objects_. doi:10.18129/B9.bioc.MatrixGenerics
+  <https://doi.org/10.18129/B9.bioc.MatrixGenerics>, R package version
+  1.20.0, <https://bioconductor.org/packages/MatrixGenerics>.
+
+# matrixStats 
+
+**Version: 1.5.0** 
+
+  Bengtsson H (2025). _matrixStats: Functions that Apply to Rows and
+  Columns of Matrices (and to Vectors)_.
+  doi:10.32614/CRAN.package.matrixStats
+  <https://doi.org/10.32614/CRAN.package.matrixStats>, R package
+  version 1.5.0, <https://CRAN.R-project.org/package=matrixStats>.
+
+# GenomicRanges 
+
+**Version: 1.60.0**
+
+  Lawrence M, Huber W, Pag\`es H, Aboyoun P, Carlson M, et al. (2013)
+  Software for Computing and Annotating Genomic Ranges. PLoS Comput
+  Biol 9(8): e1003118. doi:10.1371/journal.pcbi.1003118
+
+# GenomeInfoDb 
+
+**Version: 1.44.3** 
+
+  Arora S, Morgan M, Carlson M, Pagès H (2025). _GenomeInfoDb:
+  Utilities for manipulating chromosome names, including modifying them
+  to follow a particular naming style_.
+  doi:10.18129/B9.bioc.GenomeInfoDb
+  <https://doi.org/10.18129/B9.bioc.GenomeInfoDb>, R package version
+  1.44.3, <https://bioconductor.org/packages/GenomeInfoDb>.
+
+# IRanges 
+
+**Version: 2.42.0** 
+
+  Lawrence M, Huber W, Pag\`es H, Aboyoun P, Carlson M, et al. (2013)
+  Software for Computing and Annotating Genomic Ranges. PLoS Comput
+  Biol 9(8): e1003118. doi:10.1371/journal.pcbi.1003118
+
+# S4Vectors 
+
+**Version: 0.46.0**
+
+  Pagès H, Lawrence M, Aboyoun P (2025). _S4Vectors: Foundation of
+  vector-like and list-like containers in Bioconductor_.
+  doi:10.18129/B9.bioc.S4Vectors
+  <https://doi.org/10.18129/B9.bioc.S4Vectors>, R package version
+  0.46.0, <https://bioconductor.org/packages/S4Vectors>.
+
+# BiocGenerics 
+
+**Version: 0.54.1** 
+
+  Orchestrating high-throughput genomic analysis with Bioconductor. W.
+  Huber, V.J. Carey, R. Gentleman, ..., M. Morgan Nature Methods,
+  2015:12, 115.
+
+# generics 
+
+**Version: 0.1.4**
+
+  Wickham H, Kuhn M, Vaughan D (2025). _generics: Common S3 Generics
+  not Provided by Base R Methods Related to Model Fitting_.
+  doi:10.32614/CRAN.package.generics
+  <https://doi.org/10.32614/CRAN.package.generics>, R package version
+  0.1.4, <https://CRAN.R-project.org/package=generics>.
+
+# readxl 
+
+**Version: 1.4.5**
+
+  Wickham H, Bryan J (2025). _readxl: Read Excel Files_.
+  doi:10.32614/CRAN.package.readxl
+  <https://doi.org/10.32614/CRAN.package.readxl>, R package version
+  1.4.5, <https://CRAN.R-project.org/package=readxl>.
+
+# pbapply 
+
+**Version: 1.7.4**
+
+  Solymos P, Zawadzki Z (2025). _pbapply: Adding Progress Bar to
+  '*apply' Functions_. doi:10.32614/CRAN.package.pbapply
+  <https://doi.org/10.32614/CRAN.package.pbapply>, R package version
+  1.7-4, <https://CRAN.R-project.org/package=pbapply>
