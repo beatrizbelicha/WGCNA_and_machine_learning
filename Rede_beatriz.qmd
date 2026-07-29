@@ -7,6 +7,9 @@ format:
   toc-title: Sumário
   number-sections: true
   echo: true
+  theme: 
+   light: flatly
+   dark: darkly
 editor_options: 
   chunk_output_type: console
 ---
@@ -18,9 +21,8 @@ editor_options:
 ## Choose directory
 
 ```{r}
-setwd("g:\\Meu Drive\\Bioinformatica\\RedeCoExp\\dadosCT\\htseq_counts\\htseq_counts")
-diretorio_origem <- "G:/Meu Drive/Bioinformatica/RedeCoExp/dadosCT/htseq_counts/htseq_counts"
-diretorio_destino <- "G:/Meu Drive/Bioinformatica/RedeCoExp/dadosCT/htseq_counts/Amostras_txt"
+diretorio_origem <- "/Users/beatrizbelicha/Documents/Bioinfo/RedeCoExp/dadosCT/raw"
+diretorio_destino <- "/Users/beatrizbelicha/Documents/Bioinfo/RedeCoExp/dadosCT/htseq_counts/Amostras_txt"
 ```
 
 ## List all files
@@ -98,7 +100,7 @@ print(paste("File successfully saved to:", dest_file))
 # Import the list of protein-coding genes
 
 ```{r}
-genes <- readLines("C:/Users/bzica/OneDrive/Documents/Bioinfo/genes_protein_coding.txt")
+genes <- readLines("/Users/beatrizbelicha/Documents/Bioinfo/RedeCoExp/genes_protein_coding.txt")
 head(genes)
 length(genes)
 ```
@@ -117,7 +119,7 @@ filter.matrix <- matrix_data[rownames(matrix_data) %in% genes, ]
 if (!require("readxl")) install.packages("readxl")
 library(readxl)
 
-metadata <- read_excel("G:/Meu Drive/Bioinformatica/RedeCoExp/dadosCT/clin.xlsx")
+metadata <- read_excel("/Users/beatrizbelicha/Documents/Bioinfo/RedeCoExp/dadosCT/clin.xlsx")
 ```
 
 # Normalization
@@ -125,11 +127,27 @@ metadata <- read_excel("G:/Meu Drive/Bioinformatica/RedeCoExp/dadosCT/clin.xlsx"
 ```{r}
 #| output: false
 
+if (!require("BiocManager", quietly = TRUE))
+    install.packages("BiocManager")
+
+BiocManager::install("DESeq2")
+
 library(DESeq2)
+
+if (!require("tidyverse")) install.packages("tidyverse")
 library(tidyverse)
+
+BiocManager::install(c("impute", "preprocessCore", "GO.db", "AnnotationDbi"))
+if (!require("WGCNA")) install.packages("WGCNA")
 library(WGCNA)
+
+if (!require("fastcluster")) install.packages("fastcluster")
 library(fastcluster)
+
+if (!require("flashClust")) install.packages("flashClust")
 library(flashClust)
+
+if (!require("dynamicTreeCut")) install.packages("dynamicTreeCut")
 library(dynamicTreeCut)
 ```
 
@@ -164,6 +182,8 @@ metadata <- metadata_alinhado
 
 counts <- t(counts)
 ```
+
+
 
 ```{r}
 dds <- DESeqDataSetFromMatrix(
@@ -229,12 +249,12 @@ abline(h = 220, col = "red")
 
 Visual inspection of the sample dendrogram revealed a distinct cluster of samples with high Euclidean distance ($height > 250$) from the main group. To prevent these outliers from biasing the network construction, a height cut of 220 was applied. Samples above this threshold were removed from both the expression matrix and the clinical trait data.
 
--   The `cut_height` function define the Cut Height;
--   The `cutreeStatic` function cuts the tree at the specified height:
-    -   Cluster 1: The main group of samples (to keep).
-    -   Cluster 0: The unassigned samples/outliers (to remove).
--   `keepSamples` create a boolean vector to retain only samples in Cluster 1
--   
+* The `cut_height` function define the Cut Height;
+* The `cutreeStatic` function cuts the tree at the specified height:
+  + Cluster 1: The main group of samples (to keep).
+  + Cluster 0: The unassigned samples/outliers (to remove).
+* `keepSamples` create a boolean vector to retain only samples in Cluster 1
+* 
 
 ```{r}
 cut_height <- 220
@@ -263,6 +283,7 @@ ggplot(pca_dat, aes(x= PC1, y= PC2))+
     labs(x=paste0("PC1: ", pca.var.perc[1], " %"),
          y= paste0("PC2: ", pca.var.perc[2], " %"))+
         theme_minimal()
+
 ```
 
 # Network construction
@@ -326,26 +347,26 @@ cor <- WGCNA::cor ## assigning the correlation function of WGCNA package
 
 We used the `blockwiseModules` function to perform one-step network construction and module detection. This function automates several critical steps:
 
--   Correlation calculation;
--   Soft-thresholding (using the selected power $\beta$);
--   Adjacency matrix construction;
--   Topological Overlap Matrix (TOM) calculation (blockwise for efficiency);
--   Hierarchical clustering and Dynamic Tree Cut for module identification;
--   Module merging based on eigengene similarity;
--   Calculation of Module Eigengenes (ME), which represent the first principal component (summary profile) of each module;
+* Correlation calculation;
+* Soft-thresholding (using the selected power $\beta$);
+* Adjacency matrix construction;
+* Topological Overlap Matrix (TOM) calculation (blockwise for efficiency);
+* Hierarchical clustering and Dynamic Tree Cut for module identification;
+* Module merging based on eigengene similarity;
+* Calculation of Module Eigengenes (ME), which represent the first principal component (summary profile) of each module;
 
 **Parameters:**
 
--   maxBlockSize: Adjusted to 10,000 genes based on available RAM (8GB);
--   minModuleSize: Minimum number of genes allowed per module;
--   deepSplit: Sensitivity level for cluster splitting (module detection);
--   TOMType: Set to "signed" to distinguish between positive and negative correlations;
--   power: The soft-thresholding power ($\beta$) selected in the previous step;
--   mergeCutHeight: Set to 0.25 (corresponding to a correlation threshold of 0.75 for merging);
--   numericLabels: Output label format. FALSE returns color names (standard); TRUE returns numeric IDs;
--   randomSeed: Random seed to ensure reproducibility;
--   verbose: Verbosity level (controls the amount of detail printed to the console);
--   saveTOMs: Whether to save the Topological Overlap Matrix to disk (computationally intensive/large file size);
+* maxBlockSize: Adjusted to 10,000 genes based on available RAM (8GB);
+* minModuleSize: Minimum number of genes allowed per module;
+* deepSplit: Sensitivity level for cluster splitting (module detection);
+* TOMType: Set to "signed" to distinguish between positive and negative correlations;
+* power: The soft-thresholding power ($\beta$) selected in the previous step;
+* mergeCutHeight: Set to 0.25 (corresponding to a correlation threshold of 0.75 for merging);
+* numericLabels: Output label format. FALSE returns color names (standard); TRUE returns numeric IDs;
+* randomSeed: Random seed to ensure reproducibility;
+* verbose: Verbosity level (controls the amount of detail printed to the console);
+* saveTOMs: Whether to save the Topological Overlap Matrix to disk (computationally intensive/large file size);
 
 ```{r}
 bwnet <- blockwiseModules(dataexp,
@@ -482,7 +503,15 @@ The `merge` function combines the MEs and the traits data into a single datafram
 **Note:** While the standard WGCNA package provides the `labeledHeatmap` function, we utilized the `corlevelplot` function from the CorLevelPlot package (Blighe, K.). This allows for ggplot2-based visualization of the correlation matrix between Module Eigengenes and clinical traits, offering superior aesthetics and customizability.
 
 ```{r}
+#| output: false
+
+if (!require("remotes", quietly = TRUE))
+    install.packages("remotes")
+remotes::install_github("kevinblighe/CorLevelPlot")
 library(CorLevelPlot)
+```
+
+```{r}
 
 CorLevelPlot(heatmap.data,
              x= names(heatmap.data)[10:11],
@@ -503,7 +532,7 @@ mapping.modules <- data.frame(
   stringsAsFactors = FALSE)
 
 genes_of_interest <- mapping.modules |> 
-  dplyr::filter(Module %in% c("red", "brown", "blue", "turquoise")) |> 
+  filter(Module %in% c("red", "brown", "blue", "turquoise","black")) |> 
   pull(GeneID) 
 
 length(genes_of_interest)
@@ -532,39 +561,58 @@ info.genes <- data.frame(
 )
 info.genes <- cbind(info.genes, gene.MM)
 candidate.genes <- info.genes |> 
-    dplyr::filter(Module %in% module.interest) |> 
+    filter(Module %in% module.interest) |> 
     arrange(desc(abs(GS)))
 head(candidate.genes)
 ```
 
 ```{r}
 for (color.module in module.interest) {
+
     column.MM <- paste0("MM.", color.module)
-    data.plot <- info.genes |> 
-        dplyr::filter(Module == color.module)
-    p <- ggplot(data.plot, aes(x = abs(get(column.MM)), y= abs(GS)))+
-        geom_point(color= color.module, alpha = 0.6)+
-        geom_smooth(method = "lm", color = "black", se = FALSE)+
+
+    data.plot <- info.genes |>
+        filter(Module == color.module)
+
+    p <- ggplot(
+        data.plot,
+        aes(
+            x = abs(.data[[column.MM]]),
+            y = abs(GS)
+        )
+    ) +
+        geom_point(
+            color = color.module,
+            alpha = 0.6
+        ) +
+        geom_smooth(
+            method = "lm",
+            color = "black",
+            se = FALSE
+        ) +
         labs(
             title = paste("Módulo:", color.module),
-            subtitle = paste("Correlation GS vs MM nesse módulo"),
-            x = paste("Module Membership (", color.module, ")", sep=""),
-            y = "Gene Significance (GS) para câncer")+
-                theme_minimal()
-            print(p)
+            subtitle = "Correlation GS vs MM nesse módulo",
+            x = paste0("Module Membership (", color.module, ")"),
+            y = "Gene Significance (GS) para câncer"
+        ) +
+        theme_minimal()
+
+    print(p)
 }
+
+str(info.genes)
+head(info.genes[, grep("^MM\\.", colnames(info.genes), value = TRUE)])
 ```
 
 ```{r}
-#| include: false
-
 hub.genes <- candidate.genes |> 
     rowwise() |> 
     mutate(
         MM.module = get(paste0("MM.", Module))
     ) |> 
     ungroup() |> 
-    dplyr::filter(
+    filter(
             abs(GS) > 0.4 &
             abs(MM.module) > 0.8
         ) |> 
@@ -573,14 +621,11 @@ table(hub.genes$Module)
 head(hub.genes)
 
 write.csv(hub.genes, file = "Genes_hub.csv", row.names = FALSE)
-```
-
-```{r}
 
 for (color.module in module.interest) {
     column.MM <- paste0("MM.", color.module)
     data.plot <- hub.genes |> 
-        dplyr::filter(Module == color.module)
+        filter(Module == color.module)
     p <- ggplot(data.plot, aes(x = abs(get(column.MM)), y= abs(GS)))+
         geom_point(color= color.module, alpha = 0.6)+
         geom_smooth(method = "lm", color = "black", se = FALSE)+
@@ -598,13 +643,19 @@ for (color.module in module.interest) {
 ```{r}
 #| output: false
 
+BiocManager::install("org.Hs.eg.db")
 library(org.Hs.eg.db)
+
+BiocManager::install(c("DOSE", "pathview", "clusterProfiler", "AnnotationHub", "AnnotationDbi", "ensembldb"))
 library(DOSE)
 library(pathview)
 library(clusterProfiler)
 library(AnnotationHub)
 library(AnnotationDbi)
 library(ensembldb)
+
+remotes::install_github("stephenturner/annotables")
+library(annotables)
 ```
 
 ## Create new dataframe with Ensembl ID
@@ -667,12 +718,12 @@ sum(is.na(hub.genes$Entrez))
 
 ```
 
-We used ORA (Over Representation Analysis) method with the `enrichGO` function. ORA compares the gene list against the rest of the genome to see any pathway appears more often than chance would explain.
+We used ORA (Over Representation Analysis) method with the `enrichGO` function. ORA compares the gene list against the rest of the genome to see any pathway appears more often than chance would explain. 
 
--   **ont = "BP":** includes only biological process. Ideal to start understanding the disease;
--   **pAdjustMethod = "BH":** uses the Benjamini-Hochberg method to correcting for multiple testing, avoiding the generation of false positives;
--   **keyType = "Entrezid":** `clusterProfile` was designed to work with Entrez. Specifies Entrez IDs as the input format, as package databases are optimized for this identifier;
--   **readable = TRUE:** the result will show gene names instead of numbers, making it easier to read.
+* **ont = "BP":** includes only biological process. Ideal to start understanding the disease;
+* **pAdjustMethod = "BH":** uses the Benjamini-Hochberg method to correcting for multiple testing, avoiding the generation of false positives;
+* **keyType = "Entrezid":** `clusterProfile` was designed to work with Entrez. Specifies Entrez IDs as the input format, as package databases are optimized for this identifier;
+* **readable = TRUE:** the result will show gene names instead of numbers, making it easier to read. 
 
 ```{r}
 genes.input <- hub.genes$Entrez #Define input (only final selected genes)
@@ -714,7 +765,7 @@ dotplot(ekegg.graphic,
 browseKEGG(ekegg, pathID = ekegg[1, "ID"])
 ```
 
-# Citation
+# Citation 
 
 ```{r}
 pkgs <- names(sessionInfo()$otherPkgs)
@@ -736,4 +787,16 @@ for (p in pkgs) {
 }
 
 sink()
+```
+
+# Machine Learning
+
+## Feature Selection
+
+```{r}
+top100.genes <- hub.genes |> 
+  arrange(desc(abs(GS) * abs(MM.module))) |> 
+  slice_head(n = 100)
+
+table(top100.genes$Module)
 ```
